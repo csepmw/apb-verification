@@ -1,0 +1,26 @@
+name: sim
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  stage1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - name: Regression, 20 seeds
+        run: make regress SEEDS=20 TXNS=500
+
+      - name: Bug injection must be caught
+        run: |
+          make build/stage1_bug.vvp
+          if bash scripts/regress.sh build/stage1_bug.vvp 5 500; then
+            echo "The planted bug was NOT detected. The testbench has lost its teeth."
+            exit 1
+          fi
+          echo "Planted bug detected, as expected."
